@@ -1,0 +1,45 @@
+/usr/local/python3.11.13/bin/python3 setup.py build_ext --inplace
+
+find docmaster -type f \
+  \( -name '*.so' \
+  -o -name '__init__.py' \
+  -o -name 'version.py' \
+  -o -path 'docmaster/cli/*.py' \
+  -o -path 'docmaster/resources/*' \) \
+  -exec cp --parents {} /home/hqj/docmaster_release/ \;
+
+find docmaster_vl_utils -type f \
+  \( -name '*.so' \
+  -o -name '__init__.py' \
+  -o -name 'version.py' \) \
+  -exec cp --parents {} /home/hqj/docmaster_release/ \;
+
+
+1. 构建镜像
+cd /home/hqj/docmaster_release
+
+docker build   -f docker/docmaster.npu.Dockerfile   -t docmaster:npu   .
+
+2. 确认镜像存在
+docker images | grep docmaster
+
+sh /home/admin/docker-run.sh
+sh /home/hqj/docmaster_release/docker-run.sh
+
+
+export DOCMASTER_MODEL_SOURCE=local
+export DOCMASTER_TOOLS_CONFIG_JSON="/opt/docmaster/docmaster.json" 
+
+ASCEND_RT_VISIBLE_DEVICES=7 docmaster-vllm-server \
+  --port 8848 \
+  --data-parallel-size 1 \
+  --max-model-len 16384 \
+  --max-num-batched-tokens 16384
+
+
+
+docmaster \
+  -p /opt/docmaster/test \
+  -o /opt/docmaster/output \
+  -b vlm-http-client \
+  -u http://127.0.0.1:8848

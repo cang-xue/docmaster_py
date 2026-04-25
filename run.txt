@@ -1,0 +1,50 @@
+correct:
+修改完先转成.so文件
+/usr/local/python3.11.13/bin/python3 setup.py build_ext --inplace
+
+1. 
+export MINERU_MODEL_SOURCE=local
+export MINERU_TOOLS_CONFIG_JSON="/home/hqj/mineru.json"
+ASCEND_RT_VISIBLE_DEVICES=7 PYTHONPATH=/home/hqj/mineru_build:$PYTHONPATH /usr/local/python3.11.13/bin/mineru-vllm-server   --port 8848   --data-parallel-size 1   --max-model-len 16384   --max-num-batched-tokens 16384
+
+PYTHONPATH=/home/hqj/mineru_build mineru -p /home/hqj/test_office/input/test_docx.docx -o /home/hqj/test_office/output -b vlm-http-client -u http://127.0.0.1:8848
+
+2.
+export MINERU_MODEL_SOURCE=local
+export MINERU_TOOLS_CONFIG_JSON="/home/hqj/mineru.json"
+ASCEND_RT_VISIBLE_DEVICES=7 PYTHONPATH=/home/hqj/mineru_build mineru -p /home/hqj/new -o /home/hqj/trial_new_auto_engine_c -b vlm-auto-engine --not-extract-list image
+
+
+
+转到 /home/hqj/mineru_release/：
+cp -a /home/hqj/mineru_build/mineru /home/hqj/mineru_release/
+cp -a /home/hqj/mineru_build/mineru_vl_utils /home/hqj/mineru_release/
+
+find /home/hqj/mineru_release/mineru /home/hqj/mineru_release/mineru_vl_utils -type f -name '*.c' -delete
+find /home/hqj/mineru_release/mineru /home/hqj/mineru_release/mineru_vl_utils -type f -name '*.py' ! -name '__init__.py' -delete
+
+
+
+
+export DOCMASTER_MODEL_SOURCE=local
+export DOCMASTER_TOOLS_CONFIG_JSON="/home/hqj/mineru_build/docmaster.json" 
+
+ASCEND_RT_VISIBLE_DEVICES=7 \
+PYTHONPATH=/home/hqj/mineru_build:$PYTHONPATH \
+/usr/local/python3.11.13/bin/docmaster-vllm-server \
+  --port 8848 \
+  --data-parallel-size 1 \
+  --max-model-len 16384 \
+  --max-num-batched-tokens 16384
+
+PYTHONPATH=/home/hqj/mineru_build:$PYTHONPATH \
+docmaster \
+  -p /home/hqj/test_office/input/test_docx.docx \
+  -o /home/hqj/test_office/output \
+  -b vlm-http-client \
+  -u http://127.0.0.1:8848
+
+PYTHONPATH=/home/hqj/mineru_build:$PYTHONPATH \
+docmaster-fastapi \
+  --host 0.0.0.0 \
+  --port 8000
